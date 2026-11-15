@@ -55,7 +55,9 @@ jobs:
           test -f "$directory/app.tar.gz"
           tar -xzf "$directory/app.tar.gz" -C "$directory"
           test -d "$directory/$app"
+          echo "Installing simulator app"
           gtimeout 120s xcrun simctl install "$SIMULATOR" "$directory/$app"
+          echo "Simulator app installed"
           trap 'code=$?; gtimeout 120s xcrun simctl uninstall "$SIMULATOR" "$application" || code=1; exit "$code"' EXIT
           case "$CAPTURE_COMPARISON" in
             console)
@@ -69,7 +71,7 @@ jobs:
               tail -n 1 "test-results/$name.stderr.log" | tr -d '\r ' | grep -x 0
               ;;
             direct)
-              bash .github/scripts/capture-ios-tests.sh "$SIMULATOR" "$application" "test-results/$name" 20m
+              bash -x .github/scripts/capture-ios-tests.sh "$SIMULATOR" "$application" "test-results/$name" 20m
               ;;
             *)
               echo "::error::Invalid capture comparison mode"
