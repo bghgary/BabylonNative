@@ -11,7 +11,7 @@ jobs:
     with:
       deployment-target: '26.0'
       xcode-version: '26.4'
-      runs-on: macos-26
+      runs-on: macos-26-intel
 
   test:
     needs: build
@@ -27,3 +27,4 @@ jobs:
     with:
       artifact-suffix: '-${{ matrix.trial }}-${{ matrix.mode }}'
       capture-comparison: ${{ matrix.mode }}
+      runs-on: macos-26-intel
