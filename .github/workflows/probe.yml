@@ -1,0 +1,17 @@
+name: macOS runner probe
+
+on:
+  push:
+    branches:
+      - runner-probe-616
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-26, macos-15, macos-latest, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers; uname -m; ls /Applications | grep -i xcode
