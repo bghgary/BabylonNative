@@ -12,6 +12,7 @@ jobs:
       deployment-target: '26.0'
       xcode-version: '26.4'
       runs-on: macos-26-intel
+      simulator-platform: SIMULATOR64
 
   test:
     needs: build

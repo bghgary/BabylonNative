@@ -14,6 +14,10 @@ on:
         required: false
         type: string
         default: macos-latest
+      simulator-platform:
+        required: false
+        type: string
+        default: SIMULATORARM64
       nativewebgpu:
         required: false
         type: boolean
@@ -84,3 +88,4 @@ jobs:
           component: JsRuntimeHost
           platform: iOS
           deployment-target: ${{ inputs.deployment-target }}
+          simulator-platform: ${{ inputs.simulator-platform }}

@@ -14,6 +14,9 @@ inputs:
   deployment-target:
     default: '26.0'
     description: Minimum iOS simulator version
+  simulator-platform:
+    default: SIMULATORARM64
+    description: ios-cmake simulator platform (SIMULATOR64 for x86_64 runners)
 
 runs:
   using: composite
@@ -63,9 +66,10 @@ runs:
         BUILD: ${{ steps.project.outputs.cmake-build }}
         PROJECT_ARGS: ${{ steps.project.outputs.cmake-args }}
         DEPLOYMENT_TARGET: ${{ inputs.deployment-target }}
+        SIMULATOR_PLATFORM: ${{ inputs.simulator-platform }}
       run: |
         cmake -S "$SOURCE" -B "$BUILD" -G Xcode \
-          -DIOS=ON -DPLATFORM=SIMULATORARM64 \
+          -DIOS=ON "-DPLATFORM=$SIMULATOR_PLATFORM" \
           "-DDEPLOYMENT_TARGET=$DEPLOYMENT_TARGET" $PROJECT_ARGS
     - name: Build iOS simulator ${{ inputs.component }} unit tests
       if: inputs.platform == 'iOS'
