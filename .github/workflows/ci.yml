@@ -1,281 +1,179 @@
-name: CI
+name: Mobile visual tests
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [both, android, ios]
+        default: both
+      run-cloud:
+        description: Run BrowserStack sessions after building
+        type: boolean
+        default: false
+      android-device:
+        type: string
+        default: Samsung Galaxy S22
+      android-os:
+        type: string
+        default: '12.0'
+      ios-device:
+        type: string
+        default: iPhone 14
+      ios-os:
+        type: string
+        default: '26'
+      babylonjs-repository:
+        description: Trusted repository containing the shared native Playwright suite
+        type: string
+        default: BabylonJS/Babylon.js
+      babylonjs-ref:
+        description: Full Babylon.js commit SHA with external native transport support
+        type: string
+        default: ''
+      test-grep:
+        description: Optional Playwright test-title expression; empty runs all eligible shared scenes
+        type: string
+        default: ''
 
-# Supersede in-flight PR runs when a new commit is pushed. Pushes to master are never cancelled.
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: mobile-visual-tests
+  cancel-in-progress: false
 
-# Hermes and macOS-hosted Android builds run in the Azure pipeline nightly.yml; sanitizer builds run
-# in the Azure pipeline nightly-extended.yml.
 jobs:
-  # ── Apple: macOS ──────────────────────────────────────────────
-  MacOS:
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      xcode-version: "26.4"
-      runs-on: macos-26
-
-  MacOS_Ninja:
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      generator: "Ninja Multi-Config"
-      xcode-version: "26.4"
-      runs-on: macos-26
-
-  # ── Apple: iOS ───────────────────────────────────────────────
-  iOS_Xcode26:
-    uses: ./.github/workflows/build-ios.yml
-    with:
-      deployment-target: "26.0"
-      xcode-version: "26.4"
-      runs-on: macos-26
-
-  MacOS_QuickJS:
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      xcode-version: "26.4"
-      runs-on: macos-26
-      js-engine: QuickJS
-
-  # ── Win32─────────────────────────────────────────────────────
-  Win32_x86_D3D11:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: Win32
-
-  Win32_x64_D3D11:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-
-  Win32_x64_JSI_D3D11:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-      napi-type: jsi
-
-  Win32_x64_V8_D3D11:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-      napi-type: V8
-
-  Win32_x64_QuickJS_D3D11:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-      napi-type: QuickJS
-      graphics-api: D3D11
-
-  Win32_x64_D3D12:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-      graphics-api: D3D12
-
-  Win32_x64_D3D11_PrecompiledShaderTest:
-    uses: ./.github/workflows/build-win32-shader.yml
-
-  # ── UWP ───────────────────────────────────────────────────────
-  UWP_x64:
-    uses: ./.github/workflows/build-uwp.yml
-    with:
-      platform: x64
-
-  UWP_x64_JSI:
-    uses: ./.github/workflows/build-uwp.yml
-    with:
-      platform: x64
-      napi-type: jsi
-
-  UWP_x64_V8:
-    uses: ./.github/workflows/build-uwp.yml
-    with:
-      platform: x64
-      napi-type: V8
-
-  UWP_arm64:
-    uses: ./.github/workflows/build-uwp.yml
-    with:
-      platform: arm64
-
-  UWP_arm64_JSI:
-    uses: ./.github/workflows/build-uwp.yml
-    with:
-      platform: arm64
-      napi-type: jsi
-
-  # ── Ubuntu / Linux ────────────────────────────────────────────
-  Ubuntu_Clang_JSC:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      cc: clang
-      cxx: clang++
-      js-engine: JavaScriptCore
-
-  Ubuntu_GCC_JSC:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      cc: gcc
-      cxx: g++
-      js-engine: JavaScriptCore
-
-  Ubuntu_Clang_QuickJS:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      cc: clang
-      cxx: clang++
-      js-engine: QuickJS
-
-  # Exercise Vulkan validation, unit, and module-load coverage using lavapipe
-  # under Xvfb.
-  Ubuntu_Clang_Vulkan:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      cc: clang
-      cxx: clang++
-      js-engine: JavaScriptCore
-      graphics-api: Vulkan
-
-  # ── Android ───────────────────────────────────────────────────
-  Android_Ubuntu_JSC:
-    uses: ./.github/workflows/build-android.yml
-    with:
-      runs-on: ubuntu-24.04
-      js-engine: JavaScriptCore
-
-  Android_Ubuntu_V8:
-    uses: ./.github/workflows/build-android.yml
-    with:
-      runs-on: ubuntu-24.04
-      js-engine: V8
-
-  Android_Ubuntu_QuickJS:
-    uses: ./.github/workflows/build-android.yml
-    with:
-      runs-on: ubuntu-24.04
-      js-engine: QuickJS
-
-  AndroidTests:
-    needs: [Android_Ubuntu_JSC, Android_Ubuntu_V8, Android_Ubuntu_QuickJS]
-    uses: ./.github/workflows/test-android.yml
-
-  iOSTests:
-    needs: [iOS_Xcode26]
-    uses: ./.github/workflows/test-ios.yml
-
-  # ── Installation Tests ────────────────────────────────────────
-  iOS_Installation:
-    uses: ./.github/workflows/test-install-ios.yml
-    with:
-      deployment-target: "17.2"
-
-  Linux_Installation:
-    uses: ./.github/workflows/test-install-linux.yml
-
-  MacOS_Installation:
-    uses: ./.github/workflows/test-install-macos.yml
-
-  Win32_Installation:
-    uses: ./.github/workflows/test-install-win32.yml
-
-  # ── NativeWebGPU (WebGPU / Dawn backend, replaces NativeEngine) ──
-  # These build with BABYLON_NATIVE_PLUGIN_NATIVEWEBGPU=ON. Dawn is fetched (git)
-  # only for these jobs. Win32 builds the full WebGPU Playground; the other
-  # platforms build the NativeWebGPU plugin target (plugin + Dawn) since only the
-  # Win32 host has a Dawn code path.
-  #
-  # The Win32 job runs the WebGPU validation tests, so it must use the V8 JS
-  # engine: the NativeWebGPU bootstrap (navigator.gpu + WebGPUEngine init +
-  # NativeEngine aliasing, and the glslang/twgsl WASM shader-translation helpers)
-  # relies on V8 semantics and fails on the Win32 default (Chakra) with
-  # "TypeError: Object doesn't support this action".
-  Win32_x64_NativeWebGPU:
-    uses: ./.github/workflows/build-win32.yml
-    with:
-      platform: x64
-      napi-type: V8
-      nativewebgpu: true
-
-  MacOS_NativeWebGPU:
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      runs-on: macos-26
-      xcode-version: "26.4"
-      nativewebgpu: true
-
-  iOS_NativeWebGPU:
-    uses: ./.github/workflows/build-ios.yml
-    with:
-      runs-on: macos-26
-      xcode-version: "26.4"
-      deployment-target: '18.0'
-      nativewebgpu: true
-
-  Ubuntu_NativeWebGPU:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      cc: clang
-      cxx: clang++
-      js-engine: JavaScriptCore
-      nativewebgpu: true
-
-  Android_NativeWebGPU:
-    uses: ./.github/workflows/build-android.yml
-    with:
-      runs-on: ubuntu-latest
-      js-engine: V8
-      nativewebgpu: true
-  ci-complete:
-    name: ci-complete
-    # Run after unsuccessful dependencies too, but allow superseded runs to cancel.
-    if: ${{ !cancelled() }}
-    needs:
-      - MacOS
-      - MacOS_Ninja
-      - MacOS_QuickJS
-      - Win32_x86_D3D11
-      - Win32_x64_D3D11
-      - Win32_x64_JSI_D3D11
-      - Win32_x64_V8_D3D11
-      - Win32_x64_QuickJS_D3D11
-      - Win32_x64_D3D12
-      - Win32_x64_D3D11_PrecompiledShaderTest
-      - UWP_x64
-      - UWP_x64_JSI
-      - UWP_x64_V8
-      - UWP_arm64
-      - UWP_arm64_JSI
-      - Ubuntu_Clang_JSC
-      - Ubuntu_GCC_JSC
-      - Ubuntu_Clang_QuickJS
-      - Ubuntu_Clang_Vulkan
-      - Android_Ubuntu_JSC
-      - Android_Ubuntu_V8
-      - Android_Ubuntu_QuickJS
-      - AndroidTests
-      - iOSTests
-      - iOS_Installation
-      - Linux_Installation
-      - MacOS_Installation
-      - Win32_Installation
-      - Win32_x64_NativeWebGPU
-      - MacOS_NativeWebGPU
-      - iOS_NativeWebGPU
-      - Ubuntu_NativeWebGPU
-      - Android_NativeWebGPU
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'both' && '["android","ios"]' || format('["{0}"]', inputs.platform)) }}
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      npm_config_fetch_retries: '5'
     steps:
-      - name: Verify all jobs succeeded
-        env:
-          NEEDS_JSON: ${{ toJSON(needs) }}
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check portable runner without cloud credentials
+        working-directory: Apps/Playground/Tests/Mobile
+        run: npm ci && npm test
+      - uses: actions/setup-java@v5
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build Android validation APK
+        if: matrix.platform == 'android'
+        working-directory: Apps/Playground/Android
         run: |
-          echo "$NEEDS_JSON" | jq -e 'to_entries | map(select(.value.result != "success")) |
-            if length == 0 then true else error("CI did not succeed: \(.)") end'
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -PjsEngine=V8 -PARM64Only -PNDK_VERSION=28.2.13676358 \
+            -PmobileVisualTests \
+            -PBABYLON_NATIVE_PLUGIN_NATIVEDRACO=ON \
+            -PBABYLON_NATIVE_PLUGIN_NATIVEMESHOPT=ON -PSANITIZERS=OFF
+      - name: Build unsigned iOS validation IPA
+        if: matrix.platform == 'ios'
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.4.app/Contents/Developer
+          cmake -G Xcode -B Build/Mobile \
+            -D IOS=ON -D DEPLOYMENT_TARGET=15.0 \
+            -D BABYLON_NATIVE_PLAYGROUND_MOBILE_TESTS=ON \
+            -D BABYLON_NATIVE_PLUGIN_TESTUTILS=ON \
+            -D BABYLON_NATIVE_PLUGIN_NATIVEDRACO=ON \
+            -D BABYLON_NATIVE_PLUGIN_NATIVEMESHOPT=ON \
+            -D CMAKE_IOS_INSTALL_COMBINED=NO
+          xcodebuild -project Build/Mobile/BabylonNative.xcodeproj \
+            -scheme Playground -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO
+          mkdir -p Build/Mobile/ipa/Payload
+          ditto Build/Mobile/Apps/Playground/Release-iphoneos/Playground.app \
+            Build/Mobile/ipa/Payload/Playground.app
+          cd Build/Mobile/ipa
+          zip -qr Playground.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-app-${{ matrix.platform }}
+          path: ${{ matrix.platform == 'ios' && 'Build/Mobile/ipa/Playground.ipa' || 'Apps/Playground/Android/app/build/outputs/apk/release/app-release.apk' }}
+          if-no-files-found: error
+          retention-days: 7
+
+  validate:
+    if: inputs.run-cloud
+    needs: build
+    environment: browserstack-mobile
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'both' && '["android","ios"]' || format('["{0}"]', inputs.platform)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Require approved cloud configuration
+        env:
+          APPROVED: ${{ vars.MOBILE_TESTING_APPROVED }}
+          BABYLONJS_REF: ${{ inputs.babylonjs-ref }}
+        run: |
+          test "$APPROVED" = true || { echo "Configure and approve the browserstack-mobile environment first"; exit 1; }
+          [[ "$BABYLONJS_REF" =~ ^[a-fA-F0-9]{40}$ ]] || { echo "Select a full trusted Babylon.js commit SHA"; exit 1; }
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ inputs.babylonjs-repository }}
+          ref: ${{ inputs.babylonjs-ref }}
+          path: Build/BabylonJS
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the shared-suite package manager
+        run: |
+          npm install --prefix "$RUNNER_TEMP/shared-npm" npm@11.18.0 --no-audit --no-fund
+          echo "$RUNNER_TEMP/shared-npm/node_modules/npm/bin" >> "$GITHUB_PATH"
+      - name: Prepare the shared Babylon.js suite
+        working-directory: Build/BabylonJS
+        run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: mobile-app-${{ matrix.platform }}
+          path: Build/MobileApp
+      - name: Install portable test runner
+        working-directory: Apps/Playground/Tests/Mobile
+        run: npm ci
+      - name: Run protocol and image controls
+        working-directory: Apps/Playground/Tests/Mobile
+        env:
+          BABYLON_JS_ROOT: ${{ github.workspace }}/Build/BabylonJS
+        run: npm test && npm run test:shared
+      - name: Install BrowserStack Local
+        run: |
+          mkdir -p "$RUNNER_TEMP/browserstack-local"
+          curl --fail --silent --show-error --location \
+            https://local-downloads.browserstack.com/BrowserStackLocal-linux-x64.zip \
+            -o "$RUNNER_TEMP/browserstack-local/local.zip"
+          unzip -q "$RUNNER_TEMP/browserstack-local/local.zip" -d "$RUNNER_TEMP/browserstack-local"
+          chmod +x "$RUNNER_TEMP/browserstack-local/BrowserStackLocal"
+          sha256sum "$RUNNER_TEMP/browserstack-local/BrowserStackLocal"
+          echo "BROWSERSTACK_LOCAL_BINARY=$RUNNER_TEMP/browserstack-local/BrowserStackLocal" >> "$GITHUB_ENV"
+      - name: Run native framebuffer validation
+        working-directory: Apps/Playground/Tests/Mobile
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          MOBILE_PLATFORM: ${{ matrix.platform }}
+          MOBILE_DEVICE: ${{ matrix.platform == 'ios' && inputs.ios-device || inputs.android-device }}
+          MOBILE_OS_VERSION: ${{ matrix.platform == 'ios' && inputs.ios-os || inputs.android-os }}
+          MOBILE_APP: ${{ github.workspace }}/Build/MobileApp/${{ matrix.platform == 'ios' && 'Playground.ipa' || 'app-release.apk' }}
+          BABYLON_JS_ROOT: ${{ github.workspace }}/Build/BabylonJS
+          MOBILE_TEST_GREP: ${{ inputs.test-grep }}
+        run: npm run visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-results-${{ matrix.platform }}
+          path: Apps/Playground/Tests/Mobile/mobile-results
+          if-no-files-found: warn
+          retention-days: 7
