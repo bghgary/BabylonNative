@@ -110,8 +110,9 @@ jobs:
             ccache-win32-Win32_x64-D3D11-
 
       # Configure like the Win32_x64_D3D11 job in build-win32.yml, so the compiler cache hits; keep
-      # the two in sync. /MAP only changes the link. Both commits build in one directory, so paths
-      # match and the head build is incremental. --fresh drops the base's cached option values.
+      # the two in sync. /MAP only changes the link. Each commit builds in an empty build/Win32_x64,
+      # so paths match and unchanged sources hit ccache. An incremental head build in the base's tree
+      # sometimes kept objects whose included headers had changed, and linked stale code.
       - name: Build base and head
         shell: pwsh
         env:
@@ -124,7 +125,10 @@ jobs:
               $sha = if ($side -eq 'base') { $env:BASE_SHA } else { $env:HEAD_SHA }
               Write-Host "::group::Build $side ($sha)"
               git checkout --quiet --detach $sha
-              cmake -G "Visual Studio 17 2022" -B build/Win32_x64 -A x64 --fresh `
+              if (Test-Path build/Win32_x64) {
+                  Remove-Item -Recurse -Force build/Win32_x64
+              }
+              cmake -G "Visual Studio 17 2022" -B build/Win32_x64 -A x64 `
                   -D "CMAKE_VS_GLOBALS=CLToolExe=cl.exe;CLToolPath=$env:RUNNER_TEMP\ccache-cl;UseMultiToolTask=true" `
                   -D CMAKE_POLICY_DEFAULT_CMP0141=NEW `
                   -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `

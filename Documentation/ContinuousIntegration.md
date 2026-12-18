@@ -45,8 +45,10 @@ the Android and Linux builds use the same arguments as `Android_Ubuntu_V8` and
 Android also restores the shared Gradle dependency cache, so keep their build settings
 and cache keys in sync with the regular CI jobs. The Android job clears the native
 CMake state before each side so cached option values from the base cannot affect the
-head; the Linux job reconfigures from a fresh CMake cache. Compiler outputs remain
-available to ccache, and the head builds incrementally from the base build tree.
+head; the Linux job reconfigures from a fresh CMake cache. The Win32 job builds each
+side in an empty build tree, because an incremental MSBuild head build sometimes kept
+objects whose included headers had changed. Compiler outputs remain available to
+ccache, and the Linux head builds incrementally from the base build tree.
 
 `.github/scripts/binary-size.ps1` compares PE or ELF file and section sizes. Win32
 linker maps attribute changes to static libraries and symbols. Android and Linux keep
